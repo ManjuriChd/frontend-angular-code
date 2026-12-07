@@ -1,0 +1,138 @@
+<div class="ig-card">
+  <div class="ig-search">
+    <div class="ig-search-meta">
+      <h2>Search</h2>
+      <div class="ig-count">{{ total() | number }} rows (server-estimate)</div>
+    </div>
+
+    <div class="ig-field">
+      <input
+        class="ig-input"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="suggestion-list"
+        [attr.aria-expanded]="dropdownOpen()"
+        [attr.aria-activedescendant]="
+          dropdownOpen() && suggestions().length ? suggestionId(activeSuggestion()) : null
+        "
+        placeholder="Search models or providers (fuzzy typo-tolerant)…"
+        [value]="rawSearch()"
+        (input)="onSearchInput($event)"
+        (focus)="onSearchFocus()"
+        (blur)="onSearchBlur()"
+        (keydown)="onSearchKeydown($event)"
+      />
+
+      @if (dropdownOpen()) {
+        <ul id="suggestion-list" class="ig-suggestions" role="listbox">
+          @if (suggestionsLoading()) {
+            <li class="ig-suggest-status">Predicting suggestions…</li>
+          }
+          @for (item of suggestions(); track item.kind + ':' + item.value; let index = $index) {
+            <li
+              [id]="suggestionId(index)"
+              class="ig-option"
+              role="option"
+              [attr.aria-selected]="index === activeSuggestion()"
+              [class.is-active]="index === activeSuggestion()"
+              (mousedown)="$event.preventDefault()"
+              (click)="applySuggestion(item)"
+            >
+              <span class="ig-option-label">
+                <span class="ig-kind">{{ item.kind }}</span>
+                {{ item.value }}
+              </span>
+              <span class="ig-typeahead">Type-ahead</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="ig-summary">
+      <div class="ig-summary-label">Smart Summary</div>
+      <div class="ig-summary-value">{{ smartSummary() }}</div>
+    </div>
+  </div>
+
+  <div class="ig-columns ig-head">
+    @for (column of columns; track column.key) {
+      <button
+        type="button"
+        class="ig-sort"
+        [class.is-numeric]="column.numeric"
+        [attr.aria-sort]="
+          sortKey() === column.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'
+        "
+        (click)="setSort(column.key)"
+      >
+        <span>{{ column.label }}</span>
+        <span class="ig-sort-mark" aria-hidden="true">{{ sortIndicator(column.key) }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="ig-body">
+    @if (error(); as message) {
+      <div class="ig-error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="ig-retry" (click)="refresh()">Try again</button>
+      </div>
+    } @else if (loading()) {
+      <div class="ig-shimmer-wrap" aria-hidden="true">
+        @for (row of shimmerRows; track row) {
+          <div class="ig-shimmer">
+            @for (bar of shimmerBars; track bar) {
+              <div class="ig-shimmer-bar"></div>
+            }
+          </div>
+        }
+      </div>
+    } @else if (rows().length === 0) {
+      <div class="ig-empty">
+        <div class="ig-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 10h.01" />
+            <path d="M14 10h.01" />
+            <path d="M9 16c1.5-1 4.5-1 6 0" />
+            <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+        </div>
+        <h3>No matching data discovered</h3>
+        <p>Try a different query, or use the suggestions dropdown to correct typos.</p>
+      </div>
+    } @else {
+      <div #scroller class="ig-scroller" (scroll)="onScroll()">
+        <div [style.height.px]="topPad()"></div>
+
+        @for (row of visibleRows(); track row.id) {
+          <div class="ig-columns ig-row">
+            <div class="ig-cell ig-name" [title]="row.modelName">{{ row.modelName }}</div>
+            <div class="ig-cell ig-muted" [title]="row.provider">{{ row.provider }}</div>
+            <div class="ig-cell ig-muted">{{ row.launchDate }}</div>
+            <div class="ig-cell ig-muted" [title]="row.useCase">{{ row.useCase }}</div>
+            <div class="ig-cell ig-num">{{ row.globalUsage }}</div>
+            <div class="ig-cell ig-num">{{ row.reliabilityScore }}</div>
+          </div>
+        }
+
+        <div [style.height.px]="bottomPad()"></div>
+
+        @if (loadingMore()) {
+          <div class="ig-shimmer-wrap" aria-hidden="true">
+            @for (row of shimmerMore; track row) {
+              <div class="ig-shimmer">
+                @for (bar of shimmerBars; track bar) {
+                  <div class="ig-shimmer-bar"></div>
+                }
+              </div>
+            }
+          </div>
+        } @else if (!hasMore()) {
+          <div class="ig-end">End of results</div>
+        }
+      </div>
+    }
+  </div>
+</div>
