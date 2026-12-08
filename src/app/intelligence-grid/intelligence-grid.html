@@ -16,7 +16,7 @@
         [attr.aria-activedescendant]="
           dropdownOpen() && suggestions().length ? suggestionId(activeSuggestion()) : null
         "
-        placeholder="Search models or providers (fuzzy typo-tolerant)…"
+        placeholder="Search models or providers"
         [value]="rawSearch()"
         (input)="onSearchInput($event)"
         (focus)="onSearchFocus()"
@@ -79,7 +79,7 @@
         <div>{{ message }}</div>
         <button type="button" class="ig-retry" (click)="refresh()">Try again</button>
       </div>
-    } @else if (loading()) {
+    } @else if (loading() && rows().length === 0) {
       <div class="ig-shimmer-wrap" aria-hidden="true">
         @for (row of shimmerRows; track row) {
           <div class="ig-shimmer">
@@ -99,8 +99,7 @@
             <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
           </svg>
         </div>
-        <h3>No matching data discovered</h3>
-        <p>Try a different query, or use the suggestions dropdown to correct typos.</p>
+        <h3>No records found for the entered search text</h3>
       </div>
     } @else {
       <div #scroller class="ig-scroller" (scroll)="onScroll()">

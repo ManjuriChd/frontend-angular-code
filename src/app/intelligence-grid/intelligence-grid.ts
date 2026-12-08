@@ -94,7 +94,16 @@ export class IntelligenceGrid {
   );
 
   protected readonly smartSummary = computed(() => {
+    if (this.loading() && this.rows().length > 0) {
+      const term = this.query().trim();
+      return term ? `Searching “${term}”…` : 'Searching…';
+    }
+
     const loaded = this.rows();
+    if (this.query().trim() && loaded.length === 0) {
+      return 'No records found for the entered search text';
+    }
+
     const top = loaded.reduce<IntelligenceRow | null>(
       (best, row) => (!best || row.globalUsage > best.globalUsage ? row : best),
       null,
