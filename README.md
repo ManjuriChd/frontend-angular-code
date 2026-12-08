@@ -14,3 +14,11 @@ Open `http://localhost:4200/`. Local development calls `https://threaded-rural-f
 - `GET /api/models/suggestions` returns type-ahead matches.
 
 A production build calls `http://localhost:5080` directly. Change `apiBaseUrl` in `src/environments/environment.ts` when the API is hosted elsewhere.
+
+## Tests
+
+Frontend Playwright tests live in `e2e/`. They drive this UI in a browser and stub the catalog responses, so they stay in this repo. The API has its own tests.
+
+```bash
+npm run e2e
+```
