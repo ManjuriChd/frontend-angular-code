@@ -54,7 +54,8 @@ export const COLUMNS: readonly IntelligenceColumn[] = [
   { key: 'reliabilityScore', label: 'Reliability Score', numeric: true },
 ];
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 50;
 export const ROW_HEIGHT = 44;
 export const OVERSCAN = 10;
-export const LOAD_MORE_THRESHOLD = 420;
+/** Start the next page while this many loaded rows are still below the viewport. */
+export const PREFETCH_ROWS = 30;

@@ -7,7 +7,8 @@ import type { IntelligencePage, IntelligenceQuery, SuggestionItem } from '../mod
 @Injectable({ providedIn: 'root' })
 export class IntelligenceApi {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = environment.apiBaseUrl;
+  /** Origin only. A pasted base that already ends in `/api` is accepted. */
+  private readonly baseUrl = environment.apiBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
 
   search(query: IntelligenceQuery): Observable<IntelligencePage> {
     const params = new HttpParams()
@@ -32,7 +33,7 @@ export function readApiError(error: unknown): string {
   }
 
   if (error.status === 0) {
-    return 'The search API is unreachable. Start the .NET service on http://localhost:5080.';
+    return 'The search API is unreachable.';
   }
 
   const body: unknown = error.error;

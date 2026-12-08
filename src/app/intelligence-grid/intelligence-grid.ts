@@ -23,9 +23,9 @@ import {
 } from 'rxjs';
 import {
   COLUMNS,
-  LOAD_MORE_THRESHOLD,
   OVERSCAN,
   PAGE_SIZE,
+  PREFETCH_ROWS,
   ROW_HEIGHT,
   type IntelligenceColumnKey,
   type IntelligenceRow,
@@ -283,8 +283,8 @@ export class IntelligenceGrid {
       return;
     }
 
-    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (remaining < LOAD_MORE_THRESHOLD) {
+    const buffer = this.rows().length - this.scrollEnd();
+    if (buffer < PREFETCH_ROWS) {
       this.fetchNextPage();
     }
   }

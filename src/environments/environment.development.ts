@@ -1,4 +1,4 @@
-/** Dev server proxies `/api` to the .NET service. See `proxy.conf.json`. */
+/** Local `ng serve` calls the Cloudflare tunnel. That host allows http://localhost:4200. */
 export const environment = {
-  apiBaseUrl: '',
+  apiBaseUrl: 'https://threaded-rural-firmware-seller.trycloudflare.com/api/',
 };
