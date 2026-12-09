@@ -9,7 +9,7 @@ test('shows the Intelligence Grid shell', async ({ page, catalog }) => {
   await expect(page.getByRole('heading', { name: 'Intelligence Grid', level: 1 })).toBeVisible();
   await expect(
     page.getByText('Virtualized, server-paginated grid designed for 5M rows.'),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Search', level: 2 })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Search models or providers' })).toBeVisible();
   await expect(page.locator('.ig-shimmer').first()).toBeVisible();
