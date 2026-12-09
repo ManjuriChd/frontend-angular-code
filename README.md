@@ -12,12 +12,12 @@ https://manjurichd.github.io/frontend-angular-code/
 npm start
 ```
 
-Open `http://localhost:4200/`. Local development calls `https://threaded-rural-firmware-seller.trycloudflare.com/api` for search and suggestions. That host already allows this origin. Set `apiBaseUrl` to the tunnel host; the app adds `/api` itself.
+Open `http://localhost:4200/`. Local development calls `https://dot-net-services.vercel.app` for search and suggestions. Set `apiBaseUrl` to the API host; the app adds `/api` itself.
 
 - `GET /api/models` searches and pages the catalog (`q`, `sortKey`, `sortDir`, `offset`, `limit`).
 - `GET /api/models/suggestions` returns type-ahead matches.
 
-A production build calls `https://threaded-rural-firmware-seller.trycloudflare.com/api`. Change `apiBaseUrl` in `src/environments/environment.ts` when the API moves.
+A production build calls `https://dot-net-services.vercel.app`. Change `apiBaseUrl` in `src/environments/environment.ts` when the API moves.
 
 ## Tests
 

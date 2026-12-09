@@ -1,4 +1,4 @@
-/** Production calls the public tunnel. The app adds `/api` itself. */
+/** Production calls the deployed API. The app adds `/api` itself. */
 export const environment = {
-  apiBaseUrl: 'https://threaded-rural-firmware-seller.trycloudflare.com/api',
+  apiBaseUrl: 'https://dot-net-services.vercel.app',
 };
