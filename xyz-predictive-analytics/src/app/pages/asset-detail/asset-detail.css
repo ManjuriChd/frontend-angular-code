@@ -1,0 +1,78 @@
+.crumbs {
+  margin: 0 0 0.25rem !important;
+}
+
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sensors ul {
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+}
+
+.sensor {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.5rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sensor:hover {
+  background: var(--hover);
+}
+
+.sensor.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.sensor-tag {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.sensor-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sensor-value.out {
+  color: var(--critical);
+  font-weight: 600;
+}
+
+.sensor .small {
+  grid-column: 1 / -1;
+}
+
+.dim {
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.legend {
+  margin: 0.75rem 0 0;
+}

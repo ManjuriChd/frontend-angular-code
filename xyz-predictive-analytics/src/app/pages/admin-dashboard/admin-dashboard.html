@@ -1,0 +1,172 @@
+<header class="page-header">
+  <div>
+    <h1>Admin dashboard</h1>
+    <p>Data volume, quality and import history across every plant.</p>
+  </div>
+  <div class="toolbar">
+    <a class="btn" routerLink="/operations">Operations view</a>
+    <a class="btn primary" routerLink="/admin/upload">Upload CSV</a>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <div class="kpis">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="card kpi"><div class="skeleton"></div></div>
+    }
+  </div>
+} @else if (summary(); as s) {
+  @if (!s.hasData) {
+    <section class="card empty">
+      <h2>No industrial data yet</h2>
+      <p>
+        Upload a CSV export from your plant historian to seed plants, assets, sensors and readings. Alarms are
+        evaluated as soon as the import finishes.
+      </p>
+      <a class="btn primary" routerLink="/admin/upload">Upload your first file</a>
+    </section>
+  } @else {
+    <div class="kpis">
+      <div class="card kpi">
+        <div class="kpi-label">Plants</div>
+        <div class="kpi-value">{{ s.totals.plants | number }}</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Assets</div>
+        <div class="kpi-value">{{ s.totals.assets | number }}</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Sensors</div>
+        <div class="kpi-value">{{ s.totals.sensors | number }}</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">Readings</div>
+        <div class="kpi-value">{{ s.totals.readings | number }}</div>
+        <div class="kpi-note">
+          {{ s.dataQuality.firstReadingAt | date: 'mediumDate' }} – {{ s.dataQuality.lastReadingAt | date: 'mediumDate' }}
+        </div>
+      </div>
+      <div class="card kpi" [class.critical]="s.assetHealth.critical > 0">
+        <div class="kpi-label">Critical assets</div>
+        <div class="kpi-value">{{ s.assetHealth.critical }}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <section class="card">
+        <div class="card-header"><h2>Asset health</h2></div>
+        <div class="card-body">
+          <app-health-bar [health]="s.assetHealth" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2>Data quality</h2></div>
+        <div class="card-body">
+          @if (quality(); as q) {
+            <table class="table">
+              <tbody>
+                <tr>
+                  <td><span class="pill healthy">Good</span></td>
+                  <td class="num">{{ s.dataQuality.good | number }}</td>
+                  <td class="num muted">{{ q.good | percent: '1.0-1' }}</td>
+                </tr>
+                <tr>
+                  <td><span class="pill warning">Uncertain</span></td>
+                  <td class="num">{{ s.dataQuality.uncertain | number }}</td>
+                  <td class="num muted">{{ q.uncertain | percent: '1.0-1' }}</td>
+                </tr>
+                <tr>
+                  <td><span class="pill critical">Bad</span></td>
+                  <td class="num">{{ s.dataQuality.bad | number }}</td>
+                  <td class="num muted">{{ q.bad | percent: '1.0-1' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2>Last successful import</h2></div>
+        <div class="card-body">
+          @if (s.lastSuccessfulImport; as job) {
+            <p style="margin: 0 0 0.5rem">
+              <strong>{{ job.fileName }}</strong>
+              <span class="muted small"> · {{ job.completedAt | timeAgo }} by {{ job.uploadedBy }}</span>
+            </p>
+            @if (job.summary; as sum) {
+              <p class="muted small" style="margin: 0">
+                {{ sum.readingsInserted | number }} new and {{ sum.readingsUpdated | number }} updated readings for
+                {{ sum.sensorsInFile }} sensors on {{ sum.assetsInFile }} assets in {{ sum.plantsInFile }} plants.
+                {{ job.rowsRejected | number }} rows rejected.
+              </p>
+            }
+          } @else {
+            <p class="muted" style="margin: 0">No completed imports yet.</p>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2>Users by role</h2></div>
+        <div class="card-body">
+          <table class="table">
+            <tbody>
+              @for (role of roles(); track role[0]) {
+                <tr>
+                  <td><span class="role role-{{ role[0] }}">{{ role[0] }}</span></td>
+                  <td class="num">{{ role[1] }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="muted small" style="margin: 0.75rem 0 0">Only admins can upload data.</p>
+        </div>
+      </section>
+    </div>
+  }
+
+  <section class="card" style="margin-top: 1rem">
+    <div class="card-header">
+      <h2>Recent imports</h2>
+      <a routerLink="/admin/upload" class="small">Upload another file</a>
+    </div>
+    @if (s.recentImports.length === 0) {
+      <p class="muted card-body" style="margin: 0">Nothing imported yet.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Uploaded by</th>
+              <th>Status</th>
+              <th class="num">Rows</th>
+              <th class="num">Rejected</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (job of s.recentImports; track job.id) {
+              <tr>
+                <td>
+                  {{ job.fileName }} <span class="muted small">{{ job.fileType | uppercase }}</span>
+                </td>
+                <td class="muted">{{ job.uploadedBy }}</td>
+                <td><span class="pill {{ job.status }}">{{ job.status }}</span></td>
+                <td class="num">{{ job.rowsRead | number }}</td>
+                <td class="num">{{ job.rowsRejected | number }}</td>
+                <td class="muted" [title]="job.createdAt | date: 'medium'">{{ job.createdAt | timeAgo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

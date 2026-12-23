@@ -1,0 +1,119 @@
+<header class="page-header">
+  <div>
+    <h1>Operations</h1>
+    <p>Asset health and open alarms for the plants you can see.</p>
+  </div>
+  <a class="btn" routerLink="/alerts">All alarms</a>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <div class="kpis">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="card kpi"><div class="skeleton"></div></div>
+    }
+  </div>
+} @else if (summary(); as s) {
+  @if (!s.hasData) {
+    <section class="card empty">
+      <h2>Waiting for data</h2>
+      @if (auth.isAdmin()) {
+        <p>No industrial data has been imported yet. Upload a CSV file to get started.</p>
+        <a class="btn primary" routerLink="/admin/upload">Upload data</a>
+      } @else {
+        <p>
+          No industrial data has been imported yet. An administrator needs to upload plant data; this page fills in as
+          soon as they do.
+        </p>
+      }
+    </section>
+  } @else {
+    <div class="kpis">
+      <a class="card kpi kpi-link" routerLink="/alerts" [class.critical]="s.openAlarms.critical > 0">
+        <div class="kpi-label">Critical alarms</div>
+        <div class="kpi-value">{{ s.openAlarms.critical }}</div>
+        <div class="kpi-note">open</div>
+      </a>
+      <a class="card kpi kpi-link" routerLink="/alerts" [class.warning]="s.openAlarms.warning > 0">
+        <div class="kpi-label">Warnings</div>
+        <div class="kpi-value">{{ s.openAlarms.warning }}</div>
+        <div class="kpi-note">open</div>
+      </a>
+      <div class="card kpi ok">
+        <div class="kpi-label">Healthy assets</div>
+        <div class="kpi-value">{{ s.assetHealth.healthy }} / {{ s.assets.length }}</div>
+      </div>
+      <a class="card kpi kpi-link" routerLink="/messages">
+        <div class="kpi-label">Unread messages</div>
+        <div class="kpi-value">{{ s.unreadMessages }}</div>
+      </a>
+    </div>
+
+    <section class="card health">
+      <div class="card-body"><app-health-bar [health]="s.assetHealth" /></div>
+    </section>
+
+    <div class="grid grid-2">
+      <section class="card">
+        <div class="card-header"><h2>Assets</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Plant</th>
+                <th>Health</th>
+                <th class="num">Alarms</th>
+                <th>Last reading</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (asset of s.assets; track asset.id) {
+                <tr class="clickable" (click)="router.navigate(['/assets', asset.id])">
+                  <td>
+                    <a [routerLink]="['/assets', asset.id]" (click)="$event.stopPropagation()">{{ asset.code }}</a>
+                    <div class="muted small">{{ asset.name }}</div>
+                  </td>
+                  <td class="muted">{{ asset.plantCode }}</td>
+                  <td><span class="pill {{ asset.status }}">{{ asset.status }}</span></td>
+                  <td class="num">{{ asset.openAlarms }}</td>
+                  <td class="muted small">{{ asset.lastReadingAt | timeAgo }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Recent alarms</h2>
+          <a routerLink="/alerts" class="small">View all</a>
+        </div>
+        @if (s.recentAlarms.length === 0) {
+          <p class="card-body muted" style="margin: 0">No alarms. Everything is within limits.</p>
+        } @else {
+          <ul class="alarm-list">
+            @for (alarm of s.recentAlarms; track alarm.id) {
+              <li>
+                <span class="pill {{ alarm.severity }}">{{ alarm.severity }}</span>
+                <div class="alarm-text">
+                  <a [routerLink]="['/assets', alarm.assetId]">{{ alarm.title }}</a>
+                  <span class="muted small">{{ alarm.detail }}</span>
+                </div>
+                <div class="alarm-meta small">
+                  <span class="pill {{ alarm.status }}">{{ alarm.status }}</span>
+                  <span class="muted">{{ alarm.createdAt | timeAgo }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+}
+

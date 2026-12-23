@@ -1,0 +1,88 @@
+<header class="page-header">
+  <div>
+    <h1>Alarms</h1>
+    <p>
+      @if (auth.canResolveAlarms()) {
+        Acknowledge, investigate, resolve and close alarms on your plants.
+      } @else {
+        Acknowledge alarms and mark them under investigation. A manager or admin resolves them.
+      }
+    </p>
+  </div>
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Status filter">
+      <button type="button" [class.active]="openOnly()" (click)="openOnly.set(true)">Open</button>
+      <button type="button" [class.active]="!openOnly()" (click)="openOnly.set(false)">All</button>
+    </div>
+    <label class="sr-only" for="severity">Severity</label>
+    <select
+      id="severity"
+      class="select"
+      [value]="severity() ?? ''"
+      (change)="severity.set($any($event.target).value || null)"
+    >
+      <option value="">All severities</option>
+      <option value="critical">Critical</option>
+      <option value="warning">Warning</option>
+      <option value="info">Info</option>
+    </select>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading">Loading alarms…</p>
+} @else if (alerts().length === 0) {
+  <section class="card empty">
+    <h2>{{ openOnly() ? 'No open alarms' : 'No alarms' }}</h2>
+    <p>Alarms are raised when a sensor leaves its limits or deviates sharply from its recent behaviour.</p>
+  </section>
+} @else {
+  <ul class="alarms">
+    @for (alert of alerts(); track alert.id) {
+      <li class="card alarm sev-{{ alert.severity }}">
+        <div class="alarm-main">
+          <div class="alarm-head">
+            <span class="pill {{ alert.severity }}">{{ alert.severity }}</span>
+            <span class="pill {{ alert.status }}">{{ alert.status }}</span>
+            <span class="muted small">{{ alert.source }}</span>
+          </div>
+          <h2>
+            <a [routerLink]="['/assets', alert.assetId]">{{ alert.title }}</a>
+          </h2>
+          <p class="muted">{{ alert.detail }}</p>
+          <p class="meta small muted">
+            {{ alert.plantCode }} · {{ alert.assetName }}
+            @if (alert.observedValue !== null) {
+              · observed {{ alert.observedValue | number: '1.0-2' }}
+              @if (alert.expectedLow !== null || alert.expectedHigh !== null) {
+                (expected {{ alert.expectedLow !== null ? (alert.expectedLow | number: '1.0-2') : '–' }} …
+                {{ alert.expectedHigh !== null ? (alert.expectedHigh | number: '1.0-2') : '–' }})
+              }
+            }
+            · raised <span [title]="alert.createdAt | date: 'medium'">{{ alert.createdAt | timeAgo }}</span>
+            @if (alert.acknowledgedBy) {
+              · acknowledged by {{ alert.acknowledgedBy }}
+            }
+          </p>
+        </div>
+        <div class="alarm-actions">
+          @for (action of actionsFor(alert); track action.status) {
+            <button
+              type="button"
+              class="btn small"
+              [class.primary]="action.primary"
+              [disabled]="busyId() === alert.id"
+              (click)="apply(alert, action.status)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

@@ -1,0 +1,57 @@
+<header class="page-header">
+  <div>
+    <h1>Messages</h1>
+    <p>Alarm notifications and import results. New messages also appear live in the corner of the screen.</p>
+  </div>
+  <div class="toolbar">
+    <div class="segmented" role="group" aria-label="Filter">
+      <button type="button" [class.active]="!unreadOnly()" (click)="unreadOnly.set(false)">All</button>
+      <button type="button" [class.active]="unreadOnly()" (click)="unreadOnly.set(true)">
+        Unread ({{ unreadCount() }})
+      </button>
+    </div>
+    <button type="button" class="btn small" [disabled]="unreadCount() === 0" (click)="markAllRead()">
+      Mark all as read
+    </button>
+  </div>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading">Loading messages…</p>
+} @else if (messages().length === 0) {
+  <section class="card empty">
+    <h2>{{ unreadOnly() ? 'You are all caught up' : 'No messages yet' }}</h2>
+    <p>You will get a message here whenever an alarm is raised on a plant you can see.</p>
+  </section>
+} @else {
+  <ul class="card inbox">
+    @for (message of messages(); track message.id) {
+      <li [class.unread]="!message.isRead" class="sev-{{ message.severity }}">
+        <span class="indicator" aria-hidden="true"></span>
+        <div class="body">
+          <div class="head">
+            <span class="pill {{ message.severity }}">{{ message.severity }}</span>
+            <span class="type small muted">{{ message.type }}</span>
+            <span class="small muted when" [title]="message.createdAt | date: 'medium'">
+              {{ message.createdAt | timeAgo }}
+            </span>
+          </div>
+          <strong>{{ message.title }}</strong>
+          <p class="muted">{{ message.body }}</p>
+          <div class="actions small">
+            @if (linkFor(message); as link) {
+              <a [routerLink]="link" (click)="markRead(message)">{{ message.type === 'alarm' ? 'View alarms' : 'View dashboard' }}</a>
+            }
+            @if (!message.isRead) {
+              <button type="button" class="link" (click)="markRead(message)">Mark as read</button>
+            }
+          </div>
+        </div>
+      </li>
+    }
+  </ul>
+}

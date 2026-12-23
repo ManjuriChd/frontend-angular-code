@@ -1,0 +1,121 @@
+@if (detail(); as d) {
+  <header class="page-header">
+    <div>
+      <p class="crumbs"><a routerLink="/operations">Operations</a> / {{ d.asset.plantCode }}</p>
+      <h1>
+        {{ d.asset.code }} <span class="pill {{ d.asset.status }}">{{ d.asset.status }}</span>
+      </h1>
+      <p>
+        {{ d.asset.name }} · {{ d.asset.plantName }} · criticality {{ d.asset.criticality }}/5 · last reading
+        {{ d.asset.lastReadingAt | timeAgo }}
+      </p>
+    </div>
+    <a class="btn" routerLink="/alerts">Alarms</a>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="layout">
+    <section class="card sensors">
+      <div class="card-header"><h2>Sensors</h2></div>
+      <ul>
+        @for (sensor of d.sensors; track sensor.id) {
+          <li>
+            <button
+              type="button"
+              class="sensor"
+              [class.active]="sensor.id === selectedId()"
+              [attr.aria-pressed]="sensor.id === selectedId()"
+              (click)="selectedId.set(sensor.id)"
+            >
+              <span class="sensor-tag">{{ sensor.tag }}</span>
+              <span class="sensor-value" [class.out]="isOutside(sensor)">
+                {{ sensor.latestValue | number: '1.0-2' }} <span class="muted small">{{ sensor.unit }}</span>
+              </span>
+              <span class="muted small">
+                @if (sensor.lowLimit !== null || sensor.highLimit !== null) {
+                  limits {{ sensor.lowLimit ?? '–' }} … {{ sensor.highLimit ?? '–' }}
+                } @else {
+                  anomaly detection
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>
+          {{ selected()?.tag ?? 'Trend' }}
+          @if (selected()?.unit) {
+            <span class="muted small">({{ selected()?.unit }})</span>
+          }
+        </h2>
+        <div class="segmented" role="group" aria-label="Time range">
+          @for (r of ranges; track r.key) {
+            <button type="button" [class.active]="range() === r.key" (click)="range.set(r.key)">{{ r.label }}</button>
+          }
+        </div>
+      </div>
+      <div class="card-body" [class.dim]="loadingTrend()">
+        @if (selected(); as s) {
+          <app-trend-chart
+            [readings]="readings()"
+            [lowLimit]="s.lowLimit"
+            [highLimit]="s.highLimit"
+            [unit]="s.unit"
+            [sensorName]="s.tag"
+          />
+          <p class="muted small legend">
+            Range ends at the latest reading. Orange dots are readings with bad or uncertain quality; dashed lines are
+            operating limits.
+          </p>
+        } @else {
+          <p class="muted">This asset has no sensors.</p>
+        }
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top: 1rem">
+    <div class="card-header"><h2>Alarm history</h2></div>
+    @if (alarms().length === 0) {
+      <p class="card-body muted" style="margin: 0">No alarms for this asset.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Alarm</th>
+              <th>Status</th>
+              <th>Raised</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (alarm of alarms(); track alarm.id) {
+              <tr>
+                <td><span class="pill {{ alarm.severity }}">{{ alarm.severity }}</span></td>
+                <td>
+                  {{ alarm.title }}
+                  <div class="muted small">{{ alarm.detail }}</div>
+                </td>
+                <td><span class="pill {{ alarm.status }}">{{ alarm.status }}</span></td>
+                <td class="muted small">{{ alarm.createdAt | timeAgo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+  <a routerLink="/operations">Back to operations</a>
+} @else {
+  <p class="loading">Loading asset…</p>
+}

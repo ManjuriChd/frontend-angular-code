@@ -1,0 +1,167 @@
+<header class="page-header">
+  <div>
+    <h1>Upload industrial data</h1>
+    <p>Seed plants, assets, sensors and readings from a CSV file. Only admins can upload.</p>
+  </div>
+  <a class="btn" routerLink="/admin">Back to admin dashboard</a>
+</header>
+
+<ol class="steps" aria-label="Upload progress">
+  <li [class.active]="stage() === 'select'" [class.done]="stage() !== 'select'">Choose file</li>
+  <li [class.active]="stage() === 'uploading'" [class.done]="stage() === 'processing' || stage() === 'done'">Upload</li>
+  <li [class.active]="stage() === 'processing'" [class.done]="stage() === 'done'">Validate &amp; seed</li>
+  <li [class.active]="stage() === 'done'">Result</li>
+</ol>
+
+<div class="grid upload-grid">
+  <section class="card">
+    @switch (stage()) {
+      @case ('select') {
+        <div class="card-body stack">
+          <label
+            class="dropzone"
+            [class.dragging]="dragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="dragging.set(false)"
+            (drop)="onDrop($event)"
+          >
+            <input type="file" class="sr-only" [accept]="accept" (change)="onFileInput($event)" />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+            @if (file(); as f) {
+              <strong>{{ f.name }}</strong>
+              <span class="muted small">{{ f.size / 1024 | number: '1.0-1' }} KB · click to choose a different file</span>
+            } @else {
+              <strong>Drop a .csv file here</strong>
+              <span class="muted small">or click to browse · up to {{ maxMb }} MB</span>
+            }
+          </label>
+
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+
+          <div class="toolbar" style="justify-content: flex-end">
+            <button type="button" class="btn primary" [disabled]="!file()" (click)="start()">Upload and import</button>
+          </div>
+        </div>
+      }
+      @case ('uploading') {
+        <div class="card-body stack">
+          <strong>Uploading {{ file()?.name }}…</strong>
+          <div class="progress" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="progress()"></span>
+          </div>
+          <span class="muted small">{{ progress() }}%</span>
+        </div>
+      }
+      @case ('processing') {
+        <div class="card-body stack">
+          <strong>Validating and seeding {{ job()?.fileName }}…</strong>
+          <div class="progress indeterminate"><span></span></div>
+          <span class="muted small">
+            Status: {{ job()?.status }}. You can leave this page; you will get a message when the import finishes.
+          </span>
+        </div>
+      }
+      @case ('done') {
+        @if (job(); as j) {
+          <div class="card-body stack">
+            @if (j.status === 'completed') {
+              <div class="result ok">
+                <strong>Import completed: {{ j.fileName }}</strong>
+                <span>Alarms have been evaluated against the new data.</span>
+              </div>
+              @if (j.summary; as s) {
+                <div class="kpis">
+                  <div class="card kpi">
+                    <div class="kpi-label">Rows read</div>
+                    <div class="kpi-value">{{ j.rowsRead | number }}</div>
+                  </div>
+                  <div class="card kpi" [class.warning]="j.rowsRejected > 0">
+                    <div class="kpi-label">Rejected</div>
+                    <div class="kpi-value">{{ j.rowsRejected | number }}</div>
+                  </div>
+                  <div class="card kpi ok">
+                    <div class="kpi-label">New readings</div>
+                    <div class="kpi-value">{{ s.readingsInserted | number }}</div>
+                  </div>
+                  <div class="card kpi">
+                    <div class="kpi-label">Updated readings</div>
+                    <div class="kpi-value">{{ s.readingsUpdated | number }}</div>
+                  </div>
+                </div>
+                <p class="muted small" style="margin: 0">
+                  {{ s.plantsInFile }} plants ({{ s.plantsCreated }} new), {{ s.assetsInFile }} assets
+                  ({{ s.assetsCreated }} new), {{ s.sensorsInFile }} sensors ({{ s.sensorsCreated }} new).
+                  {{ s.nonGoodQualityRows | number }} readings flagged bad or uncertain.
+                </p>
+              }
+            } @else {
+              <div class="result failed">
+                <strong>Import failed: {{ j.fileName }}</strong>
+                <span>Nothing was imported. Fix the file and upload it again.</span>
+              </div>
+            }
+
+            @if (j.errors.length > 0) {
+              <div>
+                <h3 class="small" style="margin: 0 0 0.5rem">
+                  {{ j.status === 'failed' ? 'Problems' : 'Rejected rows' }}
+                  @if (j.rowsRejected > j.errors.length) {
+                    <span class="muted">(first {{ j.errors.length }} of {{ j.rowsRejected | number }})</span>
+                  }
+                </h3>
+                <div class="table-wrap errors">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th class="num">Line</th>
+                        <th>Problem</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (e of j.errors; track $index) {
+                        <tr>
+                          <td class="num muted">{{ e.line || '—' }}</td>
+                          <td>{{ e.message }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            <div class="toolbar" style="justify-content: flex-end">
+              <button type="button" class="btn" (click)="reset()">Upload another file</button>
+              <a class="btn primary" routerLink="/admin">Go to admin dashboard</a>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
+
+  <aside class="card">
+    <div class="card-header"><h2>File format</h2></div>
+    <div class="card-body format">
+      <p>One reading per row. Columns can be in any order.</p>
+      <table class="table">
+        <tbody>
+          <tr><td><code>plant_code</code></td><td>required</td></tr>
+          <tr><td><code>asset_code</code></td><td>required</td></tr>
+          <tr><td><code>sensor_tag</code></td><td>required</td></tr>
+          <tr><td><code>timestamp_utc</code></td><td>required, ISO 8601</td></tr>
+          <tr><td><code>value</code></td><td>required, number</td></tr>
+          <tr><td><code>unit</code></td><td>optional</td></tr>
+          <tr><td><code>quality_code</code></td><td>good · bad · uncertain</td></tr>
+        </tbody>
+      </table>
+      <p><strong>CSV</strong>: comma-separated with a header row. Only <code>.csv</code> files are accepted.</p>
+      <p class="muted">
+        New plants, assets and sensors are created automatically. Re-uploading the same readings updates them instead of
+        duplicating them.
+      </p>
+    </div>
+  </aside>
+</div>

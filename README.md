@@ -1,5 +1,7 @@
 # Intelligence Grid
 
+> **XYZ Industrial Predictive Analytics** (JWT sign-in, role dashboards, CSV upload, alarms) lives in [`xyz-predictive-analytics/`](xyz-predictive-analytics/).
+
 Angular client for the predictive search catalog. The layout matches the Intelligence Grid in [ai-predictive-search](https://github.com/ManjuriChd/ai-predictive-search). Data comes from the [.NET API](https://github.com/ManjuriChd/dot-net-services), which reads the [PostgreSQL catalog](https://github.com/ManjuriChd/postgres-db-code).
 
 ## Try it
