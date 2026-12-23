@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 
-/** How long before the 2-hour token expires the warning appears. */
+/** How long before the 30-minute token expires the warning appears. */
 const WARNING_SECONDS = 5 * 60;
 
 @Component({
@@ -20,7 +20,7 @@ const WARNING_SECONDS = 5 * 60;
           <h2 id="session-warning-title">You will be signed out soon</h2>
           <p id="session-warning-body">
             For security, your session ends in <strong class="countdown">{{ countdown() }}</strong>. Continue to stay
-            signed in for another 2 hours.
+            signed in for another 30 minutes.
           </p>
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
@@ -100,7 +100,7 @@ export class SessionWarning {
 
     effect(() => {
       if (this.secondsLeft() === 0) {
-        this.auth.endSession('Your session expired after 2 hours. Sign in again.');
+        this.auth.endSession('Your session expired after 30 minutes. Sign in again.');
       }
     });
   }

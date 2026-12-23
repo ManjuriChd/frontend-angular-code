@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { ApiService } from '../../core/api.service';
 import { readApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme.service';
@@ -15,7 +14,6 @@ import { ThemeService } from '../../core/theme.service';
 })
 export class Login {
   private readonly auth = inject(AuthService);
-  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly theme = inject(ThemeService);
@@ -37,7 +35,7 @@ export class Login {
     try {
       const user = await firstValueFrom(this.auth.login(this.email.trim(), this.password));
       this.password = '';
-      await this.router.navigateByUrl(await this.landingUrl(user.role === 'admin'));
+      await this.router.navigateByUrl(this.landingUrl(user.role));
     } catch (error) {
       this.error.set(readApiError(error));
     } finally {
@@ -45,23 +43,25 @@ export class Login {
     }
   }
 
-  /** Back to the page that sent the user here; otherwise admins without data start at upload. */
-  private async landingUrl(isAdmin: boolean): Promise<string> {
+  /** Back to the requested page when this role may open it; otherwise the role landing view. */
+  private landingUrl(role: string): string {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    const adminOnly = returnUrl?.startsWith('/admin');
-    if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/login') && (isAdmin || !adminOnly)) {
-      return returnUrl;
+    const home = this.auth.homeUrl();
+    if (!returnUrl || !returnUrl.startsWith('/') || returnUrl.startsWith('/login')) {
+      return home;
     }
 
-    if (!isAdmin) {
-      return '/operations';
+    if (returnUrl.startsWith('/admin') && role !== 'admin') {
+      return home;
     }
 
-    try {
-      const summary = await firstValueFrom(this.api.adminSummary());
-      return summary.hasData ? '/admin' : '/admin/upload';
-    } catch {
-      return '/admin';
+    if (
+      (returnUrl.startsWith('/overview') || returnUrl.startsWith('/imports') || returnUrl.startsWith('/reports')) &&
+      role === 'user'
+    ) {
+      return home;
     }
+
+    return returnUrl;
   }
 }

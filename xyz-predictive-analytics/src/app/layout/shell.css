@@ -36,6 +36,12 @@
   letter-spacing: 0.05em;
 }
 
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .brand-name {
   font-weight: 600;
 }
@@ -129,6 +135,68 @@
   display: none;
 }
 
+.crumb {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.scope {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.frame {
+  display: block;
+}
+
+.frame.with-nav {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.side-nav {
+  position: sticky;
+  top: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: calc(100dvh - 3.5rem);
+  padding: 1rem 0.75rem;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.side-label {
+  margin: 0 0.5rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.side-nav a {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.45rem;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.side-nav a.active,
+.side-nav a:hover {
+  background: var(--hover);
+}
+
+.side-nav a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .content {
   max-width: 80rem;
   margin: 0 auto;
@@ -191,6 +259,29 @@
 }
 
 @media (max-width: 760px) {
+  .scope,
+  .crumb {
+    display: none;
+  }
+
+  .frame.with-nav {
+    display: block;
+  }
+
+  .side-nav {
+    display: none;
+    position: absolute;
+    z-index: 15;
+    top: 3.5rem;
+    left: 0;
+    right: 0;
+    min-height: 0;
+  }
+
+  .side-nav.open {
+    display: flex;
+  }
+
   .menu-toggle {
     display: inline-grid;
   }

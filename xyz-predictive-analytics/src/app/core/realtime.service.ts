@@ -17,6 +17,7 @@ export class RealtimeService {
 
   readonly unreadCount = signal(0);
   readonly connected = signal(false);
+  readonly permissionNotice = signal<string | null>(null);
   readonly messages$ = new Subject<UserMessage>();
   readonly readingsUpdated$ = new Subject<void>();
 
@@ -58,10 +59,23 @@ export class RealtimeService {
         severity: message.severity,
         title: message.title,
         body: message.body,
-        link: message.type === 'alarm' ? '/alerts' : message.type === 'import' ? '/admin' : '/messages',
+        link: message.type === 'alarm' ? '/alerts' : message.type === 'import' ? '/admin/imports' : '/messages',
       });
     });
     connection.on('readingsUpdated', () => this.readingsUpdated$.next());
+    connection.on('permissions.changed', (event: { updatedBy?: string; message?: string }) => {
+      const who = event.updatedBy ? event.updatedBy : 'another Admin';
+      const notice =
+        event.message ??
+        `Permissions were updated by ${who}. Your current session continues on its original snapshot until you log out and sign back in.`;
+      this.permissionNotice.set(notice);
+      this.toasts.show({
+        severity: 'info',
+        title: 'Permissions updated',
+        body: notice,
+        link: '/admin/access',
+      });
+    });
     connection.onreconnected(() => {
       this.connected.set(true);
       void this.refreshUnreadCount();

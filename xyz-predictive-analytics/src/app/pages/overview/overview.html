@@ -1,0 +1,86 @@
+<header class="page-header">
+  <div>
+    <h1>{{ kpiFocus ? 'KPI & Downtime' : 'Fleet Overview' }}</h1>
+    <p>Plant risk, open alerts, and how long the backlog has been waiting.</p>
+  </div>
+  <a class="btn" routerLink="/backlog">Alert backlog</a>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading">Loading the fleet…</p>
+} @else if (overview(); as s) {
+  <div class="kpis">
+    <div class="card kpi">
+      <div class="kpi-label">Availability</div>
+      <div class="kpi-value">
+        @if (s.availability !== null) {
+          {{ s.availability | percent: '1.0-1' }}
+        } @else {
+          —
+        }
+      </div>
+      <div class="kpi-note">Share of assets currently healthy</div>
+    </div>
+    <a class="card kpi kpi-link" routerLink="/backlog" [class.critical]="s.openAlerts > 0">
+      <div class="kpi-label">Open Alerts</div>
+      <div class="kpi-value">{{ s.openAlerts }}</div>
+      <div class="kpi-note">Downtime {{ s.downtimeHours | number: '1.0-1' }} h</div>
+    </a>
+    <div class="card kpi">
+      <div class="kpi-label">MTBF</div>
+      <div class="kpi-value">
+        @if (s.mtbfHours !== null) {
+          {{ s.mtbfHours | number: '1.0-1' }} h
+        } @else {
+          —
+        }
+      </div>
+      <div class="kpi-note">Hours between alerts</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">MTTR</div>
+      <div class="kpi-value">
+        @if (s.mttrHours !== null) {
+          {{ s.mttrHours | number: '1.0-1' }} h
+        } @else {
+          —
+        }
+      </div>
+      <div class="kpi-note">Hours to resolve an alert</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Downtime</div>
+      <div class="kpi-value">{{ s.downtimeHours | number: '1.0-1' }} h</div>
+      <div class="kpi-note">Critical alerts still open or recently closed</div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-header"><h2>Asset Health Distribution</h2></div>
+    <div class="card-body types">
+      @for (group of s.assetHealthByType; track group.assetType) {
+        <div>
+          <p>{{ group.assetType }} ({{ group.count }})</p>
+          <app-health-bar [health]="healthOf(group)" />
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Alert Backlog Age (Days Open)</h2></div>
+    <div class="card-body ages" role="img" aria-label="Open alerts grouped by age">
+      @for (bucket of ages(); track bucket.label) {
+        <div class="age">
+          <span class="bar" [style.height.%]="(bucket.count / maxAge()) * 100"></span>
+          <strong>{{ bucket.count }}</strong>
+          <span>{{ bucket.label }}</span>
+        </div>
+      }
+    </div>
+  </section>
+}

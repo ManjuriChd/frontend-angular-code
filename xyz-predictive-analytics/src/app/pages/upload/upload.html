@@ -1,10 +1,12 @@
-<header class="page-header">
-  <div>
-    <h1>Upload industrial data</h1>
-    <p>Seed plants, assets, sensors and readings from a CSV file. Only admins can upload.</p>
-  </div>
-  <a class="btn" routerLink="/admin">Back to admin dashboard</a>
-</header>
+@if (!embedded()) {
+  <header class="page-header">
+    <div>
+      <h1>Upload industrial data</h1>
+      <p>Seed plants, assets, sensors and readings from a CSV file. Admins can upload every type. Users can upload telemetry.</p>
+    </div>
+    <a class="btn" routerLink="/imports">Back to import history</a>
+  </header>
+}
 
 <ol class="steps" aria-label="Upload progress">
   <li [class.active]="stage() === 'select'" [class.done]="stage() !== 'select'">Choose file</li>
@@ -35,6 +37,20 @@
               <span class="muted small">or click to browse · up to {{ maxMb }} MB</span>
             }
           </label>
+
+          @if (types.length > 1) {
+            <label class="small" for="import-type">Import type</label>
+            <select
+              id="import-type"
+              class="select"
+              [value]="importType()"
+              (change)="importType.set($any($event.target).value)"
+            >
+              @for (type of types; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          }
 
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
@@ -134,7 +150,7 @@
 
             <div class="toolbar" style="justify-content: flex-end">
               <button type="button" class="btn" (click)="reset()">Upload another file</button>
-              <a class="btn primary" routerLink="/admin">Go to admin dashboard</a>
+              <a class="btn primary" routerLink="/imports">Go to import history</a>
             </div>
           </div>
         }
@@ -145,16 +161,32 @@
   <aside class="card">
     <div class="card-header"><h2>File format</h2></div>
     <div class="card-body format">
-      <p>One reading per row. Columns can be in any order.</p>
+      <p>Columns can be in any order. The header depends on the import type.</p>
       <table class="table">
         <tbody>
-          <tr><td><code>plant_code</code></td><td>required</td></tr>
-          <tr><td><code>asset_code</code></td><td>required</td></tr>
-          <tr><td><code>sensor_tag</code></td><td>required</td></tr>
-          <tr><td><code>timestamp_utc</code></td><td>required, ISO 8601</td></tr>
-          <tr><td><code>value</code></td><td>required, number</td></tr>
-          <tr><td><code>unit</code></td><td>optional</td></tr>
-          <tr><td><code>quality_code</code></td><td>good · bad · uncertain</td></tr>
+          @if (importType() === 'assets') {
+            <tr><td><code>site_id</code></td><td>required</td></tr>
+            <tr><td><code>asset_code</code></td><td>required</td></tr>
+            <tr><td><code>name</code></td><td>required</td></tr>
+            <tr><td><code>asset_type</code></td><td>required</td></tr>
+          } @else if (importType() === 'sensors') {
+            <tr><td><code>asset_code</code></td><td>required</td></tr>
+            <tr><td><code>tag_name</code></td><td>required</td></tr>
+            <tr><td><code>unit</code></td><td>required</td></tr>
+          } @else if (importType() === 'telemetry') {
+            <tr><td><code>time</code></td><td>required, ISO 8601</td></tr>
+            <tr><td><code>tag_name</code></td><td>required</td></tr>
+            <tr><td><code>value</code></td><td>required, number</td></tr>
+            <tr><td><code>quality_code</code></td><td>good · bad · uncertain</td></tr>
+          } @else {
+            <tr><td><code>plant_code</code></td><td>required</td></tr>
+            <tr><td><code>asset_code</code></td><td>required</td></tr>
+            <tr><td><code>sensor_tag</code></td><td>required</td></tr>
+            <tr><td><code>timestamp_utc</code></td><td>required, ISO 8601</td></tr>
+            <tr><td><code>value</code></td><td>required, number</td></tr>
+            <tr><td><code>unit</code></td><td>optional</td></tr>
+            <tr><td><code>quality_code</code></td><td>good · bad · uncertain</td></tr>
+          }
         </tbody>
       </table>
       <p><strong>CSV</strong>: comma-separated with a header row. Only <code>.csv</code> files are accepted.</p>

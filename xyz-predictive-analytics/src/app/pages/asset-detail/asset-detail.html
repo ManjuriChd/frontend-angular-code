@@ -1,7 +1,7 @@
 @if (detail(); as d) {
   <header class="page-header">
     <div>
-      <p class="crumbs"><a routerLink="/operations">Operations</a> / {{ d.asset.plantCode }}</p>
+      <p class="crumbs"><a routerLink="/alerts">Assets</a> / {{ d.asset.plantCode }}</p>
       <h1>
         {{ d.asset.code }} <span class="pill {{ d.asset.status }}">{{ d.asset.status }}</span>
       </h1>
@@ -115,7 +115,7 @@
   </section>
 } @else if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
-  <a routerLink="/operations">Back to operations</a>
+  <a routerLink="/alerts">Back to assets</a>
 } @else {
   <p class="loading">Loading asset…</p>
 }

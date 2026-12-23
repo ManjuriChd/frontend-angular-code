@@ -8,11 +8,18 @@ import type {
   AlertStatus,
   AssetDetail,
   AssetSummary,
+  AuditRow,
+  Connector,
+  DriftRow,
+  FleetOverview,
   ImportJob,
+  ImportType,
   Inbox,
   OpsSummary,
+  PermissionRow,
   SensorReadings,
   Severity,
+  WorkOrder,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -28,19 +35,47 @@ export class ApiService {
     return this.http.get<OpsSummary>(`${this.api}/dashboard/ops-summary`);
   }
 
-  /** Admin only. Emits upload progress events, then the queued import job. */
-  upload(file: File): Observable<HttpEvent<ImportJob>> {
+  overview(): Observable<FleetOverview> {
+    return this.http.get<FleetOverview>(`${this.api}/dashboard/overview`);
+  }
+
+  connectors(): Observable<Connector[]> {
+    return this.http.get<Connector[]>(`${this.api}/admin/connectors`);
+  }
+
+  modelDrift(): Observable<DriftRow[]> {
+    return this.http.get<DriftRow[]>(`${this.api}/admin/model-drift`);
+  }
+
+  audit(limit = 50): Observable<AuditRow[]> {
+    return this.http.get<AuditRow[]>(`${this.api}/admin/audit`, { params: { limit } });
+  }
+
+  permissions(): Observable<PermissionRow[]> {
+    return this.http.get<PermissionRow[]>(`${this.api}/permissions`);
+  }
+
+  updatePermission(id: string, canRead: boolean, canWrite: boolean, expectedVersion: number): Observable<{ version: number }> {
+    return this.http.put<{ version: number }>(`${this.api}/permissions/${id}`, { canRead, canWrite, expectedVersion });
+  }
+
+  /** Combined plant CSV for admins, or a blueprint CSV when importType is set. */
+  upload(file: File, importType?: ImportType): Observable<HttpEvent<ImportJob>> {
     const form = new FormData();
     form.append('file', file, file.name);
+    if (importType && importType !== 'combined') {
+      form.append('importType', importType);
+      return this.http.post<ImportJob>(`${this.api}/imports/csv`, form, { reportProgress: true, observe: 'events' });
+    }
     return this.http.post<ImportJob>(`${this.api}/data/upload`, form, { reportProgress: true, observe: 'events' });
   }
 
   imports(limit = 50): Observable<ImportJob[]> {
-    return this.http.get<ImportJob[]>(`${this.api}/data/uploads`, { params: { limit } });
+    return this.http.get<ImportJob[]>(`${this.api}/imports`, { params: { limit } });
   }
 
   importJob(id: string): Observable<ImportJob> {
-    return this.http.get<ImportJob>(`${this.api}/data/uploads/${id}`);
+    return this.http.get<ImportJob>(`${this.api}/imports/${id}`);
   }
 
   assets(): Observable<AssetSummary[]> {
@@ -67,6 +102,14 @@ export class ApiService {
 
   updateAlert(id: string, status: AlertStatus): Observable<Alert> {
     return this.http.patch<Alert>(`${this.api}/alerts/${id}`, { status });
+  }
+
+  createWorkOrder(id: string, action = 'Inspect asset'): Observable<WorkOrder> {
+    return this.http.post<WorkOrder>(`${this.api}/alerts/${id}/work-order`, { action });
+  }
+
+  markFalsePositive(id: string): Observable<Alert> {
+    return this.http.post<Alert>(`${this.api}/alerts/${id}/false-positive`, null);
   }
 
   inbox(unreadOnly = false): Observable<Inbox> {

@@ -69,6 +69,33 @@ export class Alerts {
     return actions;
   }
 
+  protected async createWorkOrder(alert: Alert): Promise<void> {
+    this.busyId.set(alert.id);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.api.createWorkOrder(alert.id));
+      await this.load();
+    } catch (error) {
+      this.error.set(readApiError(error));
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+
+  protected async markFalsePositive(alert: Alert): Promise<void> {
+    this.busyId.set(alert.id);
+    this.error.set(null);
+    try {
+      await firstValueFrom(this.api.markFalsePositive(alert.id));
+      this.alerts.update((list) => (this.openOnly() ? list.filter((item) => item.id !== alert.id) : list));
+      await this.load();
+    } catch (error) {
+      this.error.set(readApiError(error));
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+
   protected async apply(alert: Alert, status: AlertStatus): Promise<void> {
     this.busyId.set(alert.id);
     this.error.set(null);

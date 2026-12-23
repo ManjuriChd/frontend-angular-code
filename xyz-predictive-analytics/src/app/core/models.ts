@@ -38,12 +38,15 @@ export interface ImportError {
   message: string;
 }
 
+export type ImportType = 'assets' | 'sensors' | 'telemetry' | 'combined';
+
 export interface ImportJob {
   id: string;
   userId: string;
   uploadedBy: string;
   fileName: string;
   fileType: 'csv';
+  importType: ImportType;
   fileSizeBytes: number;
   status: ImportStatus;
   rowsRead: number;
@@ -168,4 +171,66 @@ export interface UserMessage {
 export interface Inbox {
   messages: UserMessage[];
   unreadCount: number;
+}
+
+export interface TypeHealth {
+  assetType: string;
+  count: number;
+  healthy: number;
+  warning: number;
+  critical: number;
+  unknown: number;
+}
+
+export interface FleetOverview {
+  availability: number | null;
+  mtbfHours: number | null;
+  mttrHours: number | null;
+  downtimeHours: number;
+  openAlerts: number;
+  alertAge: Record<string, number>;
+  assetHealthByType: TypeHealth[];
+}
+
+export interface Connector {
+  source: string;
+  state: string;
+  latencyMs: number | null;
+  lastSeenAt: string | null;
+}
+
+export interface DriftRow {
+  assetCode: string;
+  sensorTag: string;
+  baselineMean: number;
+  recentMean: number;
+  drift: number;
+}
+
+export interface PermissionRow {
+  id: string;
+  role: string;
+  tableName: string;
+  canRead: boolean;
+  canWrite: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+export interface AuditRow {
+  id: number;
+  email: string | null;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  createdAt: string;
+}
+
+export interface WorkOrder {
+  id: string;
+  assetId: string;
+  alertId: string;
+  action: string;
+  dueDate: string | null;
+  status: string;
 }

@@ -1,0 +1,101 @@
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading">Loading the asset workspace…</p>
+} @else if (groups().length === 0) {
+  <section class="card empty">
+    <h2>No assets yet</h2>
+    <p>An administrator needs to upload plant data before this workspace can show residuals and alerts.</p>
+  </section>
+} @else {
+  <div class="workspace">
+    <aside class="card tree">
+      <div class="card-header"><h2>Asset Hierarchy</h2></div>
+      @for (group of groups(); track group.name) {
+        <p class="plant">{{ group.name }}</p>
+        <ul>
+          @for (asset of group.assets; track asset.id) {
+            <li>
+              <button
+                type="button"
+                [class.active]="asset.id === selectedId()"
+                [attr.aria-pressed]="asset.id === selectedId()"
+                (click)="select(asset)"
+              >
+                {{ asset.code }}
+                @if (asset.openAlarms > 0) {
+                  <span>({{ asset.openAlarms }})</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <section class="card trend">
+      <div class="card-header">
+        <h2>Overall Model Residual (OMR) — Anomaly Trend</h2>
+      </div>
+      <div class="card-body">
+        <p class="status">
+          @if (activeAlert(); as alert) {
+            Active Alert · {{ alert.title }}
+          } @else {
+            No active alert
+          }
+        </p>
+        @if (focusSensor(); as sensor) {
+          <p class="muted small">{{ sensor.tag }} · {{ sensor.parameter }}</p>
+          <app-trend-chart
+            [readings]="readings()"
+            [lowLimit]="sensor.lowLimit"
+            [highLimit]="sensor.highLimit"
+            [unit]="sensor.unit"
+            [sensorName]="sensor.tag"
+          />
+          <p class="muted small">The shaded band sits between the warning line and the critical threshold.</p>
+        } @else {
+          <p class="muted">This asset has no sensors.</p>
+        }
+
+        <h3>Sensor Contribution to Anomaly</h3>
+        @if (contributions().length === 0) {
+          <p class="muted">No sensor is outside its limits.</p>
+        } @else {
+          <ul class="contrib">
+            @for (item of contributions(); track item.label) {
+              <li>
+                <span>{{ item.label }}</span>
+                <span class="track"><span [style.width.%]="item.percent"></span></span>
+                <strong>{{ item.percent }}%</strong>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <aside class="card actions">
+      <div class="card-header"><h2>Engineer Actions</h2></div>
+      <div class="card-body stack">
+        @if (activeAlert(); as alert) {
+          <p><strong>Fault match:</strong> {{ alert.title }}</p>
+          <p class="muted">{{ alert.detail }}</p>
+        } @else if (detail(); as asset) {
+          <p class="muted">{{ asset.asset.name }} has no open alert.</p>
+        }
+        <button type="button" class="btn primary" [disabled]="busy() || !activeAlert()" (click)="acknowledge()">
+          Acknowledge
+        </button>
+        <button type="button" class="btn" [disabled]="busy() || !activeAlert()" (click)="createWorkOrder()">Create WO</button>
+        <button type="button" class="btn" [disabled]="busy() || !activeAlert()" (click)="markFalsePositive()">False Pos.</button>
+        @if (detail(); as asset) {
+          <a [routerLink]="['/assets', asset.asset.id]">Open asset detail</a>
+        }
+      </div>
+    </aside>
+  </div>
+}

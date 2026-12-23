@@ -70,6 +70,14 @@
           </p>
         </div>
         <div class="alarm-actions">
+          @if (alert.status !== 'resolved' && alert.status !== 'closed') {
+            <button type="button" class="btn small" [disabled]="busyId() === alert.id" (click)="createWorkOrder(alert)">
+              Create WO
+            </button>
+            <button type="button" class="btn small" [disabled]="busyId() === alert.id" (click)="markFalsePositive(alert)">
+              False positive
+            </button>
+          }
           @for (action of actionsFor(alert); track action.status) {
             <button
               type="button"

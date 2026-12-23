@@ -33,6 +33,15 @@ interface Point {
               {{ tick.value | number: '1.0-1' }}
             </text>
           }
+          @if (band(); as zone) {
+            <rect
+              class="band"
+              [attr.x]="pad.left"
+              [attr.y]="zone.top"
+              [attr.width]="width - pad.left - pad.right"
+              [attr.height]="zone.height"
+            />
+          }
           @for (limit of limits(); track limit.label) {
             <line class="limit" [attr.x1]="pad.left" [attr.x2]="width - pad.right" [attr.y1]="limit.y" [attr.y2]="limit.y" />
             <text class="limit-label" [attr.x]="width - pad.right - 4" [attr.y]="limit.y - 4" text-anchor="end">
@@ -69,6 +78,9 @@ interface Point {
   styles: `
     .chart {
       position: relative;
+    }
+    .band {
+      fill: color-mix(in srgb, var(--warn, #f59e0b) 18%, transparent);
     }
     svg {
       display: block;
@@ -226,9 +238,21 @@ export class TrendChart {
     const result: { label: string; y: number }[] = [];
     const high = this.highLimit();
     const low = this.lowLimit();
-    if (high !== null) result.push({ label: `High limit ${high}`, y: y(high) });
-    if (low !== null) result.push({ label: `Low limit ${low}`, y: y(low) });
+    if (high !== null) result.push({ label: 'Critical Threshold', y: y(high) });
+    const warning = low ?? (high === null ? null : high * 0.9);
+    if (warning !== null) result.push({ label: 'Warning Band', y: y(warning) });
     return result;
+  });
+
+  protected readonly band = computed(() => {
+    const drawn = this.limits();
+    const critical = drawn.find((limit) => limit.label === 'Critical Threshold');
+    const warning = drawn.find((limit) => limit.label === 'Warning Band');
+    if (!critical || !warning) {
+      return null;
+    }
+    const top = Math.min(critical.y, warning.y);
+    return { top, height: Math.abs(critical.y - warning.y) };
   });
 
   protected readonly hovered = computed(() => {

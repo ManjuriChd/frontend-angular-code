@@ -1,14 +1,15 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpEventType } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription, filter, firstValueFrom, last, tap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { readApiError } from '../../core/api-error';
-import type { ImportJob } from '../../core/models';
+import { AuthService } from '../../core/auth/auth.service';
+import type { ImportJob, ImportType } from '../../core/models';
 
 /** Must match Import:MaxFileBytes on the API. */
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ACCEPTED = ['.csv'];
 
 type Stage = 'select' | 'uploading' | 'processing' | 'done';
@@ -21,9 +22,16 @@ type Stage = 'select' | 'uploading' | 'processing' | 'done';
 })
 export class Upload {
   private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
   private upload: Subscription | null = null;
   private stopped = false;
 
+  /** Hides the page title when the dropzone sits inside the admin console. */
+  readonly embedded = input(false);
+  protected readonly importType = signal<ImportType>(this.auth.isAdmin() ? 'combined' : 'telemetry');
+  protected readonly types: ImportType[] = this.auth.isAdmin()
+    ? ['combined', 'assets', 'sensors', 'telemetry']
+    : ['telemetry'];
   protected readonly accept = ACCEPTED.join(',');
   protected readonly maxMb = MAX_FILE_BYTES / (1024 * 1024);
   protected readonly stage = signal<Stage>('select');
@@ -79,7 +87,7 @@ export class Upload {
     try {
       const response = await new Promise<ImportJob>((resolve, reject) => {
         this.upload = this.api
-          .upload(file)
+          .upload(file, this.importType())
           .pipe(
             tap((event) => {
               if (event.type === HttpEventType.UploadProgress && event.total) {

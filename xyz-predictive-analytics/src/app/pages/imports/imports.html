@@ -1,0 +1,47 @@
+<header class="page-header">
+  <div>
+    <h1>Import History</h1>
+    <p>Managers and admins see every upload. Users see their own uploads.</p>
+  </div>
+</header>
+
+@if (loading()) {
+  <p class="loading">Loading import history…</p>
+} @else if (error()) {
+  <section class="card empty">
+    <h2>Import history is limited</h2>
+    <p>{{ error() }}</p>
+  </section>
+} @else if (jobs(); as jobs) {
+  @if (jobs.length === 0) {
+    <section class="card empty">
+      <h2>No imports yet</h2>
+      <p>Uploaded CSV files will appear here after they are imported.</p>
+    </section>
+  } @else {
+    <div class="table-wrap card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Uploaded by</th>
+            <th>Status</th>
+            <th class="num">Rows</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of jobs; track job.id) {
+            <tr>
+              <td>{{ job.fileName }}</td>
+              <td class="muted">{{ job.uploadedBy }}</td>
+              <td><span class="pill {{ job.status }}">{{ job.status }}</span></td>
+              <td class="num">{{ job.rowsRead | number }}</td>
+              <td class="muted" [title]="job.createdAt | date: 'medium'">{{ job.createdAt | timeAgo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

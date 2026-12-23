@@ -32,6 +32,10 @@ export class AuthService {
     const role = this.session()?.user.role;
     return role === 'admin' || role === 'manager';
   });
+  readonly isManager = computed(() => {
+    const role = this.session()?.user.role;
+    return role === 'admin' || role === 'manager';
+  });
   /** Epoch milliseconds when the access token expires. */
   readonly expiresAt = computed(() => this.session()?.expiresAt ?? null);
   /** Why the last session ended without the user signing out; shown on the login page. */
@@ -41,8 +45,16 @@ export class AuthService {
     return this.session()?.accessToken ?? null;
   }
 
+  /** Role landing routes from the architecture blueprint. */
   homeUrl(): string {
-    return this.isAdmin() ? '/admin' : '/operations';
+    switch (this.session()?.user.role) {
+      case 'admin':
+        return '/admin/imports';
+      case 'manager':
+        return '/overview';
+      default:
+        return '/alerts';
+    }
   }
 
   login(email: string, password: string): Observable<User> {
@@ -53,12 +65,12 @@ export class AuthService {
           this.endedReason.set(null);
           this.apply(response);
         }),
-        map((response) => response.user),
+        map((response) => this.session()!.user),
       );
   }
 
   /**
-   * Swaps the refresh cookie for a new 2-hour access token. Concurrent callers share one request,
+   * Swaps the refresh cookie for a new 30-minute access token. Concurrent callers share one request,
    * because the server rotates the refresh token and a second use of the old one would fail.
    */
   refresh(): Observable<boolean> {
@@ -112,7 +124,7 @@ export class AuthService {
       accessToken: response.accessToken,
       // Use the server's lifetime against the local clock so a skewed client clock cannot shorten or extend it.
       expiresAt: Date.now() + response.expiresInSeconds * 1000,
-      user: response.user,
+      user: { ...response.user, role: response.user.role.toLowerCase() as User['role'] },
     });
   }
 }

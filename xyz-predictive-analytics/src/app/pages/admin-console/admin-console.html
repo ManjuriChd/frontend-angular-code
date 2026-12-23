@@ -1,0 +1,319 @@
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading">Loading the admin console…</p>
+} @else {
+  <p class="notice" role="status">
+    @if (realtime.permissionNotice(); as notice) {
+      {{ notice }}
+    } @else {
+      Notice: Permissions updated by another Admin. Active session stays on snapshot until logout.
+    }
+  </p>
+
+  @switch (section()) {
+    @case ('imports') {
+      <header class="page-header">
+        <div>
+          <h1>Admin Console</h1>
+          <p>Connector state, CSV import, and the access rules this session is using.</p>
+        </div>
+      </header>
+
+      <div class="grid grid-2">
+        <section class="card">
+          <div class="card-header"><h2>Data Connectors</h2></div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Latency</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (connector of connectors(); track connector.source) {
+                  <tr>
+                    <td>{{ connector.source }}</td>
+                    <td class="muted">
+                      @if (connector.latencyMs !== null) {
+                        {{ connector.latencyMs | number: '1.0-0' }} ms
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td><span class="pill" [class.healthy]="connector.state === 'Online' || connector.state === 'Ready'">{{ connector.state }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2>CSV Upload Dropzone</h2></div>
+          <div class="card-body">
+            <p class="muted small">Choose assets, sensors, telemetry, or the combined plant file.</p>
+          </div>
+          <app-upload [embedded]="true" />
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 1rem">
+        <div class="card-header"><h2>Role Table Permissions</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Table</th>
+                <th>Read</th>
+                <th>Write</th>
+                <th>Version</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of permissions(); track row.id) {
+                <tr>
+                  <td>{{ row.role }}</td>
+                  <td>{{ row.tableName }}</td>
+                  <td>{{ row.canRead ? 'Yes' : 'No' }}</td>
+                  <td>{{ row.canWrite ? 'Yes' : 'No' }}</td>
+                  <td class="num">{{ row.version }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (summary(); as s) {
+        <section class="card" style="margin-top: 1rem">
+          <div class="card-header"><h2>Recent imports</h2></div>
+          @if (s.recentImports.length === 0) {
+            <p class="muted card-body" style="margin: 0">Nothing imported yet.</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>File</th>
+                    <th>Uploaded by</th>
+                    <th>Status</th>
+                    <th class="num">Rows</th>
+                    <th>When</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (job of s.recentImports; track job.id) {
+                    <tr>
+                      <td>{{ job.fileName }}</td>
+                      <td class="muted">{{ job.uploadedBy }}</td>
+                      <td><span class="pill {{ job.status }}">{{ job.status }}</span></td>
+                      <td class="num">{{ job.rowsRead | number }}</td>
+                      <td class="muted" [title]="job.createdAt | date: 'medium'">{{ job.createdAt | timeAgo }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    }
+    @case ('health') {
+      <header class="page-header">
+        <div>
+          <h1>System Health</h1>
+          <p>Connector state, data volume, and the latest reading window.</p>
+        </div>
+      </header>
+      <section class="card">
+        <div class="card-header"><h2>Connectors</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Source</th>
+                <th>State</th>
+                <th>Last seen</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (connector of connectors(); track connector.source) {
+                <tr>
+                  <td>{{ connector.source }}</td>
+                  <td>{{ connector.state }}</td>
+                  <td class="muted">{{ connector.lastSeenAt ? (connector.lastSeenAt | date: 'medium') : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      @if (summary(); as s) {
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="kpi-label">Plants</div>
+            <div class="kpi-value">{{ s.totals.plants | number }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Assets</div>
+            <div class="kpi-value">{{ s.totals.assets | number }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Sensors</div>
+            <div class="kpi-value">{{ s.totals.sensors | number }}</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Readings</div>
+            <div class="kpi-value">{{ s.totals.readings | number }}</div>
+            <div class="kpi-note">
+              {{ s.dataQuality.firstReadingAt | date: 'mediumDate' }} – {{ s.dataQuality.lastReadingAt | date: 'mediumDate' }}
+            </div>
+          </div>
+        </div>
+        <section class="card">
+          <div class="card-header"><h2>Asset health</h2></div>
+          <div class="card-body"><app-health-bar [health]="s.assetHealth" /></div>
+        </section>
+      }
+    }
+    @case ('drift') {
+      <header class="page-header">
+        <div>
+          <h1>Model Drift</h1>
+          <p>Sensors whose recent mean moved away from the earlier baseline.</p>
+        </div>
+      </header>
+      <section class="card">
+        <div class="card-header"><h2>Drift</h2></div>
+        @if (drift().length === 0) {
+          <p class="muted card-body">No sensor has enough good readings to compare.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>Sensor</th>
+                  <th class="num">Baseline</th>
+                  <th class="num">Recent</th>
+                  <th class="num">Drift</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of drift(); track row.assetCode + row.sensorTag) {
+                  <tr>
+                    <td>{{ row.assetCode }}</td>
+                    <td>{{ row.sensorTag }}</td>
+                    <td class="num">{{ row.baselineMean | number: '1.0-2' }}</td>
+                    <td class="num">{{ row.recentMean | number: '1.0-2' }}</td>
+                    <td class="num">{{ row.drift | number: '1.0-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+    @case ('access') {
+      <header class="page-header">
+        <div>
+          <h1>Users &amp; RBAC</h1>
+          <p>Active accounts by role, and the versioned table permissions.</p>
+        </div>
+      </header>
+      <section class="card">
+        <div class="card-body">
+          <table class="table">
+            <tbody>
+              @for (role of roles(); track role[0]) {
+                <tr>
+                  <td><span class="role role-{{ role[0] }}">{{ role[0] }}</span></td>
+                  <td class="num">{{ role[1] }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" style="margin-top: 1rem">
+        <div class="card-header"><h2>Table permissions</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Table</th>
+                <th>Read</th>
+                <th>Write</th>
+                <th>Version</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of permissions(); track row.id) {
+                <tr>
+                  <td>{{ row.role }}</td>
+                  <td>{{ row.tableName }}</td>
+                  <td>
+                    <button type="button" class="btn small" [disabled]="busyId() === row.id" (click)="toggle(row, 'canRead')">
+                      {{ row.canRead ? 'Yes' : 'No' }}
+                    </button>
+                  </td>
+                  <td>
+                    <button type="button" class="btn small" [disabled]="busyId() === row.id" (click)="toggle(row, 'canWrite')">
+                      {{ row.canWrite ? 'Yes' : 'No' }}
+                    </button>
+                  </td>
+                  <td class="num">{{ row.version }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    @case ('audit') {
+      <header class="page-header">
+        <div>
+          <h1>Audit Logs</h1>
+          <p>Login, upload, permission, and alarm events.</p>
+        </div>
+      </header>
+      @if (audit().length === 0) {
+        <section class="card empty">
+          <h2>No audit events</h2>
+          <p>Sign-in, import, and alarm changes appear here after they are recorded.</p>
+        </section>
+      } @else {
+        <div class="table-wrap card">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Entity</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of audit(); track row.id) {
+                <tr>
+                  <td class="muted" [title]="row.createdAt | date: 'medium'">{{ row.createdAt | timeAgo }}</td>
+                  <td>{{ row.email || '—' }}</td>
+                  <td>{{ row.action }}</td>
+                  <td class="muted">{{ row.entity || '—' }} {{ row.entityId || '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+}

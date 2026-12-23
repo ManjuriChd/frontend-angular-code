@@ -38,7 +38,7 @@ export class Messages {
 
   protected linkFor(message: UserMessage): string | null {
     if (message.type === 'alarm') return '/alerts';
-    if (message.type === 'import') return '/admin';
+    if (message.type === 'import') return '/admin/imports';
     return null;
   }
 
